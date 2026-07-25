@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Concept — CODEMAP</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="index.html"><span class="dot"></span>CODE<span class="accent">MAP</span></a>
+    <div class="searchbox">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input id="search" type="text" placeholder="Search all concepts…" onfocus="window.location.href='index.html'" readonly>
+    </div>
+    <div class="progress-pill" id="progressPill"></div>
+  </div>
+</div>
+
+<main id="conceptRoot"></main>
+
+<footer>CODEMAP — built for visual learners · progress saved locally in your browser</footer>
+
+<script src="js/data.js"></script>
+<script src="js/visualizations.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

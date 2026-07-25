@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CODEMAP — Learn Every Programming Concept, Visually</title>
+<meta name="description" content="An interactive, visual roadmap of every programming concept from history to DSA — with animations, real code, and real-world examples.">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-inner">
+    <div class="brand"><span class="dot"></span>CODE<span class="accent">MAP</span></div>
+    <div class="searchbox">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input id="search" type="text" placeholder="Search concepts… (e.g. recursion, arrays, OOP)">
+    </div>
+    <div class="progress-pill" id="progressPill"></div>
+  </div>
+</div>
+
+<section class="hero">
+  <div class="wrap">
+    <div class="eyebrow">easy → hard · history to real-world use</div>
+    <h1>Every programming concept,<br><span class="grad">mapped and animated.</span></h1>
+    <p class="lead">A visual roadmap from "what is a variable" all the way to dynamic programming and neural networks — each concept explained through its history, a live animation, real code, and where it's actually used.</p>
+    <div class="hero-stats">
+      <div class="stat"><b id="statTotal">60</b><span>concepts</span></div>
+      <div class="stat"><b>10</b><span>tiers</span></div>
+      <div class="stat"><b>3</b><span>languages per topic</span></div>
+      <div class="stat"><b>0</b><span>backend required</span></div>
+    </div>
+  </div>
+</section>
+
+<div class="wrap">
+  <div class="filterbar">
+    <button class="chip active" data-diff="all">All</button>
+    <button class="chip" data-diff="Foundation">Foundation</button>
+    <button class="chip" data-diff="Easy">Easy</button>
+    <button class="chip" data-diff="Medium">Medium</button>
+    <button class="chip" data-diff="Hard">Hard</button>
+  </div>
+</div>
+
+<div class="wrap">
+  <div id="roadmap" class="roadmap"></div>
+</div>
+
+<footer>CODEMAP — built for visual learners · progress saved locally in your browser</footer>
+
+<script src="js/data.js"></script>
+<script src="js/visualizations.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
