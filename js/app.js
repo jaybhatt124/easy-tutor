@@ -22,6 +22,14 @@ const LANG_GOALS = {
   swift:      { tags: ["mobile"],              badge: "iOS & macOS Apps" },
   kotlin:     { tags: ["mobile"],              badge: "Modern Android" },
   php:        { tags: ["web"],                 badge: "Server Web & CMS" },
+  ruby:       { tags: ["beginner", "web"],     badge: "Readable Web & Rails" },
+  r:          { tags: ["ai"],                  badge: "Stats & Data Science" },
+  sql:        { tags: ["web", "ai"],           badge: "Databases & Queries" },
+  dart:       { tags: ["mobile", "web"],       badge: "Flutter Cross-Platform" },
+  scala:      { tags: ["systems", "ai"],       badge: "JVM Functional & Big Data" },
+  perl:       { tags: ["systems"],             badge: "Text & Automation" },
+  lua:        { tags: ["beginner", "systems"], badge: "Game Scripting & Embedded" },
+  assembly:   { tags: ["systems"],             badge: "Hardware & CPU Level" },
 };
 
 const VIZ_LABELS = {
@@ -693,27 +701,41 @@ function initLanguagePage() {
     </div>
   `;
 
-  // Language DNA Tabs
+  // Language DNA Tabs (supports both rich languages-data.js objects & plain strings)
   const dnaContent = document.getElementById("dnaContent");
+  const historyText = typeof lang.history === "string" ? lang.history : (lang.history && lang.history.content) || "";
+  const basicsText = lang.basics || `${lang.typed || "Typed"} · ${lang.compiled ? "Compiled" : "Interpreted"} · Created by ${lang.creator || "industry pioneers"} (${lang.year}).`;
+  const renderListItems = (arr) => (arr || []).map((item) =>
+    typeof item === "string"
+      ? `<li>${item}</li>`
+      : `<li><strong>${item.title || item.name || ""}:</strong> ${item.desc || item.description || ""}</li>`
+  ).join("");
+  const securityHtml = typeof lang.security === "string"
+    ? `<p>${lang.security}</p>`
+    : `<ul>${((lang.security && lang.security.features) || []).map((f) =>
+        `<li><strong>${f.feature}</strong> ${f.risk ? `<span class="lang-tag" style="margin-left:6px;">${f.risk}</span>` : ""}<br><span style="color:var(--text-dim)">${f.desc}</span></li>`
+      ).join("")}</ul>`;
+  const helloCode = lang.hello || `// Hello, World! in ${lang.name}\n// Ready to explore ${total} concepts`;
+
   function renderDna(tab) {
     if (tab === "overview") {
       dnaContent.innerHTML = `
         <div class="dna-body reveal">
-          <div class="panel"><h2>History &amp; Origin</h2><p>${lang.history}</p></div>
-          <div class="panel"><h2>Language Basics</h2><p>${lang.basics}</p></div>
+          <div class="panel"><h2>History &amp; Origin</h2><p style="white-space:pre-line">${historyText}</p></div>
+          <div class="panel"><h2>Language Basics</h2><p>${basicsText}</p></div>
         </div>
       `;
     } else if (tab === "uses") {
       dnaContent.innerHTML = `
         <div class="dna-body reveal">
-          <div class="panel"><h2>Where It's Used</h2><ul>${lang.applications.map((a) => `<li>${a}</li>`).join("")}</ul></div>
-          <div class="panel"><h2>Why Students Learn It</h2><ul>${lang.advantages.map((a) => `<li>${a}</li>`).join("")}</ul></div>
+          <div class="panel"><h2>Where It's Used</h2><ul>${renderListItems(lang.applications)}</ul></div>
+          <div class="panel"><h2>Why Students Learn It</h2><ul>${renderListItems(lang.advantages)}</ul></div>
         </div>
       `;
     } else if (tab === "security") {
       dnaContent.innerHTML = `
         <div class="dna-body reveal">
-          <div class="panel analogy wide"><h2>Security &amp; Safety Notes</h2><p>${lang.security}</p></div>
+          <div class="panel analogy wide"><h2>Security &amp; Safety Notes</h2>${securityHtml}</div>
         </div>
       `;
     } else {
@@ -728,13 +750,13 @@ function initLanguagePage() {
               </div>
             </div>
             <div class="code-wrap">
-              <pre class="code-block">${highlightCode(lang.hello)}</pre>
+              <pre class="code-block">${highlightCode(helloCode)}</pre>
             </div>
             <div class="terminal-output" id="helloOutput">&gt; Hello, World!<br><span style="color:var(--text-faint);font-size:0.72rem;">Process exited with status 0</span></div>
           </div>
         </div>
       `;
-      attachCopyHandler(document.getElementById("copyHelloBtn"), () => lang.hello);
+      attachCopyHandler(document.getElementById("copyHelloBtn"), () => helloCode);
       document.getElementById("runHelloBtn").addEventListener("click", () => {
         document.getElementById("helloOutput").classList.add("show");
       });
@@ -1133,6 +1155,9 @@ document.addEventListener("DOMContentLoaded", () => {
   initCommandPalette();
   initLanguageHome();
   initLanguagePage();
+  if (!document.getElementById("langRoot") && document.getElementById("roadmap")) {
+    initRoadmap();
+  }
   initConceptPage();
   updateProgressPill();
 });
