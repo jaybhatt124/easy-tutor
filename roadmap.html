@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Concept roadmap — CODEMAP</title>
+<meta name="description" content="Sixty programming concepts from foundations to systems, each with an animation, code, and a quiz.">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="index.html"><span class="dot"></span>CODE<span class="accent">MAP</span></a>
+    <nav class="nav-links">
+      <a href="index.html" class="nav-link">Languages</a>
+      <a href="roadmap.html" class="nav-link active">Concepts</a>
+      <a href="index.html#study" class="nav-link">My study</a>
+    </nav>
+    <div class="searchbox">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input id="search" type="text" placeholder="Search concepts…  press /">
+    </div>
+    <div class="progress-pill" id="progressPill"></div>
+  </div>
+</div>
+
+<section class="hero">
+  <div class="wrap">
+    <div class="eyebrow">shared ideas · every language</div>
+    <h1>The concepts behind <span class="grad">every language.</span></h1>
+    <p class="lead">Variables, loops, memory, objects, algorithms. Learn the idea once, with an animation and code in C, Python, and JavaScript, then use it in any language on the home page.</p>
+    <div class="hero-actions">
+      <a class="btn" href="index.html">Browse languages</a>
+    </div>
+  </div>
+</section>
+
+<div class="wrap">
+  <div class="filterbar">
+    <button class="chip active" data-diff="all">All</button>
+    <button class="chip" data-diff="Foundation">Foundation</button>
+    <button class="chip" data-diff="Easy">Easy</button>
+    <button class="chip" data-diff="Medium">Medium</button>
+    <button class="chip" data-diff="Hard">Hard</button>
+  </div>
+  <div class="roadmap" id="roadmap"></div>
+</div>
+
+<footer class="site-footer">
+  <span>Mark a concept learned and it stays checked on this browser</span>
+  <a href="index.html">Languages</a>
+</footer>
+
+<script src="js/data.js"></script>
+<script src="js/visualizations.js"></script>
+<script src="js/app.js"></script>
+<script>
+document.addEventListener("keydown", function (e) {
+  var tag = (e.target.tagName || "").toLowerCase();
+  if (e.key === "/" && tag !== "input" && tag !== "textarea") {
+    e.preventDefault();
+    var input = document.getElementById("search");
+    if (input) input.focus();
+  }
+});
+</script>
+</body>
+</html>

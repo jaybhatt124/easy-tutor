@@ -11,10 +11,16 @@
 <div class="topbar">
   <div class="topbar-inner">
     <a class="brand" href="index.html"><span class="dot"></span>CODE<span class="accent">MAP</span></a>
+    <nav class="nav-links">
+      <a href="index.html" class="nav-link">Languages</a>
+      <a href="roadmap.html" class="nav-link">Concepts</a>
+      <a href="index.html#study" class="nav-link">My study</a>
+    </nav>
     <div class="searchbox">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
       <input id="search" type="text" placeholder="Search all languages…" onfocus="window.location.href='index.html'" readonly>
     </div>
+    <div class="progress-pill" id="studyPill"></div>
   </div>
 </div>
 
@@ -22,6 +28,7 @@
 
 <footer>CODEMAP — built for visual learners · progress saved locally in your browser</footer>
 
+<script src="js/student.js"></script>
 <script src="js/lang-concepts.js"></script>
 <script src="js/lang-subtopics.js"></script>
 <script src="js/lang-unique-subtopics.js"></script>
@@ -72,7 +79,13 @@
               '<span class="diff-tag" style="color:' + diffColor + ';border-color:' + diffColor + '">' + concept.difficulty + '</span>' +
             '</div>' +
             '<h1>' + concept.icon + ' ' + concept.title + '</h1>' +
-            '<p class="lang-hero-tagline">Concept in ' + lang.name + '</p>' +
+            '<p class="lang-hero-tagline">Topic ' + (cIdx + 1) + ' of ' + allConcepts.length + ' in ' + lang.name + '</p>' +
+            '<div class="study-actions">' +
+              '<button type="button" class="btn ' + (Study.isLearned(lang.id, concept.id) ? 'done-state' : 'primary') + '" id="doneBtn">' +
+                (Study.isLearned(lang.id, concept.id) ? '✓ Learned' : 'Mark as learned') +
+              '</button>' +
+              '<a class="btn" href="roadmap.html">See the shared concept map</a>' +
+            '</div>' +
           '</div>' +
         '</div>' +
       '</div>' +
@@ -115,13 +128,21 @@
           : '') +
 
           '<div class="section-block">' +
-            '<div class="section-title" style="border-color:' + lang.color + '"><span class="section-icon">📝</span> Key Points</div>' +
+            '<div class="section-title" style="border-color:' + lang.color + '"><span class="section-icon">✅</span> Check yourself</div>' +
             '<div class="section-content">' +
-              '<div class="keypoints-list">' +
-                (concept.keyPoints || []).map(function(p) {
-                  return '<div class="keypoint-item"><span class="keypoint-dot" style="background:' + lang.color + '"></span><span>' + p + '</span></div>';
+              '<div class="check-list" id="checkList">' +
+                (concept.keyPoints || []).map(function(p, i) {
+                  var on = Study.isChecked(lang.id, concept.id, i);
+                  return '<button type="button" class="check-item' + (on ? ' on' : '') + '" data-idx="' + i + '"><span class="check-box"></span><span>' + escapeHtml(p) + '</span></button>';
                 }).join("") +
               '</div>' +
+            '</div>' +
+          '</div>' +
+
+          '<div class="section-block">' +
+            '<div class="panel" id="quizPanel">' +
+              '<h2>Quick check</h2>' +
+              '<div id="quizArea"></div>' +
             '</div>' +
           '</div>' +
 
@@ -163,6 +184,38 @@
   if (canvas && typeof mountLangViz === "function") {
     mountLangViz(canvas, lang);
   }
+
+  Study.setLast({
+    href: "lang-concept.html?lang=" + lang.id + "&id=" + concept.id,
+    label: lang.name + " · " + concept.title
+  });
+  Study.updateStudyPill();
+  Study.enhanceCode(document);
+  Study.mountQuiz(document.getElementById("quizArea"), concept, allConcepts);
+
+  var doneBtn = document.getElementById("doneBtn");
+  if (doneBtn) {
+    doneBtn.addEventListener("click", function () {
+      var on = Study.toggleLearned(lang.id, concept.id);
+      doneBtn.textContent = on ? "✓ Learned" : "Mark as learned";
+      doneBtn.classList.toggle("done-state", on);
+      doneBtn.classList.toggle("primary", !on);
+      Study.updateStudyPill();
+      Study.toast(on ? "Saved. This topic counts on your progress." : "Marked as not learned yet.");
+    });
+  }
+  document.querySelectorAll(".check-item").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var on = Study.toggleCheck(lang.id, concept.id, btn.getAttribute("data-idx"));
+      btn.classList.toggle("on", on);
+    });
+  });
+  document.addEventListener("keydown", function (e) {
+    var tag = (e.target.tagName || "").toLowerCase();
+    if (tag === "input" || tag === "textarea") return;
+    if (e.key === "ArrowRight" && next) location.href = "lang-concept.html?lang=" + lang.id + "&id=" + next.id;
+    if (e.key === "ArrowLeft" && prev) location.href = "lang-concept.html?lang=" + lang.id + "&id=" + prev.id;
+  });
 
   // Subtopic accordion
   var activeSubViz = null;

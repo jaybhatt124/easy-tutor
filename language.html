@@ -11,10 +11,16 @@
 <div class="topbar">
   <div class="topbar-inner">
     <a class="brand" href="index.html"><span class="dot"></span>CODE<span class="accent">MAP</span></a>
+    <nav class="nav-links">
+      <a href="index.html" class="nav-link active">Languages</a>
+      <a href="roadmap.html" class="nav-link">Concepts</a>
+      <a href="index.html#study" class="nav-link">My study</a>
+    </nav>
     <div class="searchbox">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
       <input id="search" type="text" placeholder="Search all languages…" onfocus="window.location.href='index.html'" readonly>
     </div>
+    <div class="progress-pill" id="studyPill"></div>
   </div>
 </div>
 
@@ -22,6 +28,7 @@
 
 <footer>CODEMAP — built for visual learners · progress saved locally in your browser</footer>
 
+<script src="js/student.js"></script>
 <script src="js/lang-concepts.js"></script>
 <script src="js/lang-subtopics.js"></script>
 <script src="js/lang-unique-subtopics.js"></script>
@@ -47,13 +54,18 @@
   var prev = prevIdx >= 0 ? LANGUAGES[prevIdx] : null;
   var next = nextIdx < LANGUAGES.length ? LANGUAGES[nextIdx] : null;
 
+  var learned = Study.learnedIn(lang);
+  var total = (lang.concepts || []).length;
+  var nextTopic = Study.nextUnlearned(lang);
   var conceptsHtml = (lang.concepts || []).map(function(c) {
-    return '<a href="lang-concept.html?lang=' + lang.id + '&id=' + c.id + '" class="lang-concept-card" style="border-color:var(--border)">' +
+    var done = Study.isLearned(lang.id, c.id);
+    return '<a href="lang-concept.html?lang=' + lang.id + '&id=' + c.id + '" class="lang-concept-card' + (done ? ' learned' : '') + '" style="border-color:var(--border)">' +
       '<div class="lang-concept-icon">' + c.icon + '</div>' +
       '<div class="lang-concept-info">' +
         '<h3>' + c.title + '</h3>' +
         '<span class="lang-concept-diff" style="color:' + (c.difficulty === 'Beginner' ? 'var(--easy)' : c.difficulty === 'Intermediate' ? 'var(--amber)' : 'var(--rose)') + '">' + c.difficulty + '</span>' +
       '</div>' +
+      (done ? '<span class="learned-mark">learned</span>' : '') +
     '</a>';
   }).join("");
 
@@ -72,22 +84,36 @@
               '<span class="meta-badge">' + lang.creator + '</span>' +
               '<span class="meta-badge">' + lang.typed + '</span>' +
               '<span class="meta-badge">' + (lang.compiled ? 'Compiled' : 'Interpreted') + '</span>' +
+              '<span class="meta-badge">' + learned + '/' + total + ' topics learned</span>' +
+            '</div>' +
+            '<div class="card-progress" style="margin-top:14px;max-width:280px;"><i style="width:' + (total ? Math.round(learned / total * 100) : 0) + '%;background:' + lang.color + '"></i></div>' +
+            '<div class="study-actions">' +
+              '<button type="button" class="btn' + (Study.isFav(lang.id) ? ' primary' : '') + '" id="favBtn">' + (Study.isFav(lang.id) ? '★ Saved' : '☆ Save language') + '</button>' +
+              (nextTopic ? '<a class="btn primary" href="lang-concept.html?lang=' + lang.id + '&id=' + nextTopic.id + '">' + (learned ? 'Continue: ' + nextTopic.title : 'Start: ' + nextTopic.title) + '</a>' : '') +
             '</div>' +
           '</div>' +
         '</div>' +
+        '<nav class="jump-nav">' +
+          '<a href="#history">History</a>' +
+          '<a href="#visual">Animation</a>' +
+          '<a href="#advantages">Why learn it</a>' +
+          '<a href="#security">Safety</a>' +
+          '<a href="#concepts">Topics</a>' +
+          '<a href="#uses">Uses</a>' +
+        '</nav>' +
       '</div>' +
     '</header>' +
 
     '<div class="wrap concept-body">' +
 
-      '<div class="section-block">' +
+      '<div class="section-block" id="history">' +
         '<div class="section-title" style="border-color:' + lang.color + '"><span class="section-icon">📅</span> History & Origin</div>' +
         '<div class="section-content">' +
           '<div class="history-text">' + lang.history.content.replace(/\n\n/g, '</p><p>').replace(/^/, '<p>').replace(/$/, '</p>') + '</div>' +
         '</div>' +
       '</div>' +
 
-      '<div class="section-block">' +
+      '<div class="section-block" id="visual">' +
         '<div class="viz-panel">' +
           '<h2 style="border-color:' + lang.color + '">Visual Overview</h2>' +
           '<canvas id="viz"></canvas>' +
@@ -95,7 +121,7 @@
         '</div>' +
       '</div>' +
 
-      '<div class="section-block">' +
+      '<div class="section-block" id="advantages">' +
         '<div class="section-title" style="border-color:' + lang.color + '"><span class="section-icon">✅</span> Advantages</div>' +
         '<div class="section-content">' +
           '<div class="advantages-grid">' +
@@ -106,7 +132,7 @@
         '</div>' +
       '</div>' +
 
-      '<div class="section-block">' +
+      '<div class="section-block" id="security">' +
         '<div class="section-title" style="border-color:' + lang.color + '"><span class="section-icon">🔒</span> ' + lang.security.title + '</div>' +
         '<div class="section-content">' +
           '<div class="security-grid">' +
@@ -122,14 +148,14 @@
         '</div>' +
       '</div>' +
 
-      '<div class="section-block">' +
+      '<div class="section-block" id="concepts">' +
         '<div class="section-title" style="border-color:' + lang.color + '"><span class="section-icon">📝</span> Concepts & Fundamentals</div>' +
         '<div class="section-content">' +
           '<div class="lang-concept-grid">' + conceptsHtml + '</div>' +
         '</div>' +
       '</div>' +
 
-      '<div class="section-block">' +
+      '<div class="section-block" id="uses">' +
         '<div class="section-title" style="border-color:' + lang.color + '"><span class="section-icon">🚀</span> Use Cases</div>' +
         '<div class="section-content">' +
           '<div class="usecases-grid">' +
@@ -162,6 +188,16 @@
   var canvas = document.getElementById("viz");
   if (canvas && typeof mountLangViz === "function") {
     mountLangViz(canvas, lang);
+  }
+  Study.updateStudyPill();
+  var favBtn = document.getElementById("favBtn");
+  if (favBtn) {
+    favBtn.addEventListener("click", function () {
+      var on = Study.toggleFav(lang.id);
+      favBtn.textContent = on ? "★ Saved" : "☆ Save language";
+      favBtn.classList.toggle("primary", on);
+      Study.toast(on ? lang.name + " saved to your study desk" : "Removed from your study desk");
+    });
   }
 
   function escapeHtml(str) {

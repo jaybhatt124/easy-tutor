@@ -104,7 +104,7 @@ function initConceptPage() {
   const concept = CONCEPTS[idx];
 
   if (!concept) {
-    mount.innerHTML = `<div class="wrap" style="padding:60px 0;"><p>Concept not found. <a href="index.html" style="color:var(--cyan)">Back to roadmap</a></p></div>`;
+    mount.innerHTML = `<div class="wrap" style="padding:60px 0;"><p>Concept not found. <a href="roadmap.html" style="color:var(--cyan)">Back to roadmap</a></p></div>`;
     return;
   }
 
@@ -119,7 +119,7 @@ function initConceptPage() {
     <header class="concept-header">
       <div class="wrap">
         <div class="crumb">
-          <a href="index.html">← Roadmap</a> <span>/</span> <span>${tier.name}</span>
+          <a href="roadmap.html">← Roadmap</a> <span>/</span> <span>${tier.name}</span>
         </div>
         <span class="tag" style="--tier-color:${tier.color}">${concept.difficulty} · Tier ${tier.id}</span>
         <h1>${concept.title}</h1>
@@ -182,6 +182,12 @@ function initConceptPage() {
   function renderCode() {
     tabsEl.innerHTML = langs.map((l) => `<button class="code-tab ${l === activeLang ? "active" : ""}" data-lang="${l}">${labelMap[l] || l}</button>`).join("");
     blockEl.textContent = concept.code[activeLang];
+    var oldWrap = blockEl.closest(".code-wrap");
+    if (oldWrap) {
+      oldWrap.parentNode.insertBefore(blockEl, oldWrap);
+      oldWrap.remove();
+    }
+    if (window.Study) Study.enhanceCode(blockEl.parentNode);
     tabsEl.querySelectorAll(".code-tab").forEach((btn) => {
       btn.addEventListener("click", () => { activeLang = btn.dataset.lang; renderCode(); });
     });
