@@ -3,316 +3,107 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CODEMAP — Learn Programming Visually</title>
-<meta name="description" content="A free visual guide to programming languages and core concepts, with animations, code, quizzes, and progress saved in your browser.">
+<title>CODEMAP — Interactive Visual CS Roadmap for Students</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<meta name="description" content="Choose a programming language, then master 60 core CS concepts — from history to DSA & AI — with live animations, syntax-highlighted code, analogies, and quick quizzes.">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 
-<div class="topbar">
+<div class="ambient-bg" aria-hidden="true">
+  <div class="ambient-orb o1"></div>
+  <div class="ambient-orb o2"></div>
+  <div class="ambient-orb o3"></div>
+</div>
+
+<header class="topbar">
   <div class="topbar-inner">
-    <a class="brand" href="index.html"><span class="dot"></span>CODE<span class="accent">MAP</span></a>
-    <nav class="nav-links">
-      <a href="index.html" class="nav-link active">Languages</a>
-      <a href="roadmap.html" class="nav-link">Concepts</a>
-      <a href="#study" class="nav-link">My study</a>
-    </nav>
+    <a class="brand" href="index.html">
+      <span class="dot"></span>CODE<span class="accent">MAP</span>
+      <span class="sub-badge">STUDENT STUDIO</span>
+    </a>
     <div class="searchbox">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-      <input id="search" type="text" placeholder="Search languages…  press /">
+      <input id="langSearch" type="text" placeholder="Filter languages or press Ctrl+K to jump…">
+      <span class="kbd-hint">Ctrl K</span>
     </div>
-    <div class="progress-pill" id="studyPill"></div>
-  </div>
-</div>
-
-<section class="hero">
-  <canvas class="hero-canvas" id="heroCanvas" aria-hidden="true"></canvas>
-  <div class="wrap">
-    <div class="eyebrow">for students · free · visual</div>
-    <h1>Learn programming <span class="grad">by watching it move.</span></h1>
-    <p class="lead">Twenty languages and a full concept roadmap. Each topic has a live animation, real code, a plain-language explanation, and a quick check so you know you understood it.</p>
-    <div class="hero-stats" id="heroStats">
-      <div class="stat"><b>20</b><span>languages</span></div>
-      <div class="stat"><b id="conceptStat">—</b><span>language topics</span></div>
-      <div class="stat"><b>60</b><span>core concepts</span></div>
-      <div class="stat"><b>0</b><span>paywalls</span></div>
-    </div>
-    <div class="hero-actions">
-      <a class="btn primary" href="#paths">Pick a learning path</a>
-      <a class="btn" href="roadmap.html">Open concept roadmap</a>
+    <div class="topbar-right">
+      <button class="icon-btn" id="openCmdBtn" type="button" title="Quick jump to any language or concept">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        <span>Quick Jump</span>
+      </button>
+      <div class="progress-pill" id="progressPill" title="Your learning progress across 60 CS concepts"></div>
     </div>
   </div>
-</section>
+</header>
 
-<div class="wrap">
-  <div class="steps">
-    <div class="step"><div class="n">01</div><h3>Choose a path</h3><p>First language, web, systems, mobile, or data. You can switch anytime.</p></div>
-    <div class="step"><div class="n">02</div><h3>Watch, then read</h3><p>The animation shows the idea. The page explains it and shows working code.</p></div>
-    <div class="step"><div class="n">03</div><h3>Check yourself</h3><p>Tick the key points, answer the quiz, and mark the topic learned. Progress stays on this device.</p></div>
-  </div>
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <div class="hero-grid">
+        <div class="reveal" style="--d: 40ms">
+          <div class="eyebrow"><span class="pulse"></span> Visual CS Studio · 12 Languages × 60 Concepts</div>
+          <h1>See how code thinks,<br><span class="grad">master every concept.</span></h1>
+          <p class="lead">Built for students learning from scratch or prepping for exams &amp; interviews. Pick your language, watch every data structure and algorithm animate live, test yourself, and track your mastery.</p>
 
-  <div class="section-label" id="paths">Learning paths</div>
-  <div class="path-grid" id="pathGrid"></div>
-  <div id="continueMount"></div>
+          <div class="hero-actions">
+            <a class="btn primary" href="#langSection">Explore 12 Languages ↓</a>
+            <button class="btn" id="openFinderBtn" type="button">✦ Which language fits me?</button>
+          </div>
 
-  <div class="section-label" id="study">Your study desk</div>
-  <div id="studyDesk"></div>
+          <div class="hero-stats">
+            <div class="stat"><b id="statLangTotal">12</b><span>languages</span></div>
+            <div class="stat"><b>60</b><span>animated concepts</span></div>
+            <div class="stat"><b>10</b><span>learning tiers</span></div>
+            <div class="stat"><b id="statMastered">0%</b><span>your mastery</span></div>
+          </div>
+        </div>
 
-  <div class="filterbar">
-    <button class="chip active" data-filter="all">All</button>
-    <button class="chip" data-filter="compiled">Compiled</button>
-    <button class="chip" data-filter="interpreted">Interpreted</button>
-    <button class="chip" data-filter="static">Static types</button>
-    <button class="chip" data-filter="dynamic">Dynamic types</button>
-    <button class="chip" data-filter="saved">Saved</button>
-  </div>
-  <div class="toolbar">
-    <div class="filterbar" style="padding-top:0">
-      <button class="chip active" data-sort="featured">Featured</button>
-      <button class="chip" data-sort="year">Newest</button>
-      <button class="chip" data-sort="name">A–Z</button>
-      <button class="chip" data-sort="progress">In progress</button>
+        <div class="hero-showcase reveal" style="--d: 140ms">
+          <div class="showcase-top">
+            <div class="window-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+            <div class="showcase-tabs" id="heroVizTabs">
+              <button class="showcase-tab active" data-id="sorting" type="button">Sorting</button>
+              <button class="showcase-tab" data-id="searching" type="button">Binary Search</button>
+              <button class="showcase-tab" data-id="recursion" type="button">Call Stack</button>
+              <button class="showcase-tab" data-id="ai-ml-foundations" type="button">Neural Net</button>
+            </div>
+          </div>
+          <canvas id="heroViz"></canvas>
+          <div class="showcase-foot">
+            <span id="heroVizCaption">Live canvas preview: Sorting algorithms in motion</span>
+            <a id="heroVizLink" href="concept.html?id=sorting">Open lesson →</a>
+          </div>
+        </div>
+      </div>
+
+      <div id="resumeBannerSlot"></div>
     </div>
-    <div class="result-count" id="resultCount"></div>
-  </div>
-</div>
+  </section>
 
-<div class="wrap">
-  <div id="langGrid" class="lang-grid"></div>
-</div>
+  <section class="wrap" id="langSection">
+    <div class="section-toolbar">
+      <div class="filterbar" id="goalFilterBar">
+        <button class="chip active" data-goal="all" type="button">All Languages</button>
+        <button class="chip" data-goal="beginner" type="button">★ Best for Beginners</button>
+        <button class="chip" data-goal="web" type="button">Web &amp; Apps</button>
+        <button class="chip" data-goal="systems" type="button">Systems &amp; Speed</button>
+        <button class="chip" data-goal="ai" type="button">AI &amp; Data</button>
+        <button class="chip" data-goal="mobile" type="button">Mobile</button>
+      </div>
+      <div class="toolbar-meta" id="langCountMeta">Showing 12 of 12 languages</div>
+    </div>
+    <div id="langGrid" class="lang-grid"></div>
+  </section>
+</main>
 
-<footer class="site-footer">
-  <span>CODEMAP — free visual notes for students</span>
-  <a href="roadmap.html">Concept roadmap</a>
-  <a href="#paths">Learning paths</a>
-  <span>Progress stays in this browser</span>
+<footer>
+  <b>CODEMAP</b> — interactive visual CS studio for students · progress &amp; study notes saved locally in your browser · press <span class="mono">Ctrl+K</span> anytime to jump
 </footer>
 
-<script src="js/lang-concepts.js"></script>
-<script src="js/lang-subtopics.js"></script>
-<script src="js/lang-unique-subtopics.js"></script>
-<script src="js/languages-data.js"></script>
-<script src="js/student.js"></script>
-<script>
-(function () {
-  var grid = document.getElementById("langGrid");
-  var search = document.getElementById("search");
-  var pathGrid = document.getElementById("pathGrid");
-  var params = { q: "", filter: "all", sort: "featured", path: null };
-  var featured = ["python", "javascript", "c", "java", "typescript", "rust", "go", "sql", "cpp", "kotlin", "swift", "csharp", "php", "dart", "ruby", "r", "scala", "lua", "perl", "assembly"];
-
-  document.getElementById("conceptStat").textContent = Study.totalConcepts() + "+";
-
-  Study.PATHS.forEach(function (path) {
-    var btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "path-card";
-    btn.style.setProperty("--path", path.accent);
-    btn.innerHTML = "<h3>" + path.title + "</h3><p>" + path.blurb + "</p><div class='path-count'>" + path.ids.length + " languages</div>";
-    btn.addEventListener("click", function () {
-      var on = params.path === path.id;
-      params.path = on ? null : path.id;
-      pathGrid.querySelectorAll(".path-card").forEach(function (el) { el.classList.remove("active"); });
-      if (!on) btn.classList.add("active");
-      render();
-      document.getElementById("langGrid").scrollIntoView({ behavior: "smooth", block: "start" });
-    });
-    pathGrid.appendChild(btn);
-  });
-
-  function matchesFilter(lang) {
-    if (params.path) {
-      var path = Study.PATHS.filter(function (p) { return p.id === params.path; })[0];
-      if (path && path.ids.indexOf(lang.id) === -1) return false;
-    }
-    if (params.filter === "all") return true;
-    if (params.filter === "compiled") return lang.compiled;
-    if (params.filter === "interpreted") return !lang.compiled;
-    if (params.filter === "static") return lang.typed.indexOf("Statically") !== -1;
-    if (params.filter === "dynamic") return lang.typed.indexOf("Dynamically") !== -1;
-    if (params.filter === "saved") return Study.isFav(lang.id);
-    return true;
-  }
-
-  function renderDesk() {
-    var mount = document.getElementById("continueMount");
-    var desk = document.getElementById("studyDesk");
-    var last = Study.getLast();
-    mount.innerHTML = "";
-    if (last && last.href) {
-      mount.innerHTML =
-        '<a class="continue-bar" href="' + last.href + '">' +
-          '<div><strong>Continue studying</strong><span>' + last.label + '</span></div>' +
-          '<span class="btn primary">Resume</span>' +
-        '</a>';
-    }
-    var favs = LANGUAGES.filter(function (l) { return Study.isFav(l.id); });
-    var started = LANGUAGES.filter(function (l) { return Study.learnedIn(l) > 0; })
-      .sort(function (a, b) { return Study.learnedIn(b) - Study.learnedIn(a); })
-      .slice(0, 4);
-    if (!favs.length && !started.length) {
-      desk.innerHTML = '<p style="color:var(--text-dim);margin:0 0 8px;">Nothing saved yet. Open a language and mark a topic learned, or tap the star on a card to keep it here.</p>';
-      return;
-    }
-    var html = "";
-    if (favs.length) {
-      html += '<div class="lang-meta" style="margin-bottom:12px;">' + favs.map(function (l) {
-        return '<a class="usecase-tag" href="language.html?id=' + l.id + '" style="border-color:' + l.color + '">★ ' + l.name + '</a>';
-      }).join("") + '</div>';
-    }
-    if (started.length) {
-      html += '<div class="lang-concept-grid">' + started.map(function (l) {
-        var done = Study.learnedIn(l);
-        var total = (l.concepts || []).length;
-        var next = Study.nextUnlearned(l);
-        return '<a class="lang-concept-card" href="lang-concept.html?lang=' + l.id + '&id=' + (next ? next.id : "") + '">' +
-          '<div class="lang-concept-icon" style="color:' + l.color + '">' + l.icon + '</div>' +
-          '<div class="lang-concept-info"><h3>' + l.name + '</h3><span class="lang-concept-diff">' + done + '/' + total + ' learned</span></div></a>';
-      }).join("") + '</div>';
-    }
-    desk.innerHTML = html;
-  }
-
-  function render() {
-    grid.innerHTML = "";
-    var filtered = LANGUAGES.filter(matchesFilter).filter(function (l) {
-      if (!params.q) return true;
-      var q = params.q.toLowerCase();
-      return l.name.toLowerCase().indexOf(q) !== -1 ||
-        l.tagline.toLowerCase().indexOf(q) !== -1 ||
-        l.creator.toLowerCase().indexOf(q) !== -1 ||
-        String(l.year).indexOf(q) !== -1 ||
-        (l.paradigm || "").toLowerCase().indexOf(q) !== -1;
-    });
-    filtered.sort(function (a, b) {
-      if (params.sort === "year") return b.year - a.year;
-      if (params.sort === "name") return a.name.localeCompare(b.name);
-      if (params.sort === "progress") return Study.learnedIn(b) - Study.learnedIn(a);
-      return featured.indexOf(a.id) - featured.indexOf(b.id);
-    });
-    document.getElementById("resultCount").textContent = filtered.length + " language" + (filtered.length === 1 ? "" : "s");
-    if (!filtered.length) {
-      grid.innerHTML = '<p style="color:var(--text-faint);font-family:var(--mono);padding:40px 0;text-align:center;">No languages match that search.</p>';
-      return;
-    }
-    filtered.forEach(function (lang, i) {
-      var total = lang.concepts ? lang.concepts.length : 0;
-      var done = Study.learnedIn(lang);
-      var pct = total ? Math.round((done / total) * 100) : 0;
-      var a = document.createElement("a");
-      a.href = "language.html?id=" + lang.id;
-      a.className = "lang-card";
-      a.style.animationDelay = Math.min(i * 35, 400) + "ms";
-      a.style.setProperty("--lang-color", lang.color);
-      a.innerHTML =
-        '<button type="button" class="fav' + (Study.isFav(lang.id) ? " on" : "") + '" aria-label="Save ' + lang.name + '">' + (Study.isFav(lang.id) ? "★" : "☆") + '</button>' +
-        '<div class="lang-icon" style="background:' + lang.color + '">' + lang.icon + '</div>' +
-        '<div class="lang-info">' +
-          '<h3>' + lang.name + '</h3>' +
-          '<p class="lang-tagline">' + lang.tagline + '</p>' +
-          '<div class="lang-meta">' +
-            '<span class="lang-badge">' + lang.year + '</span>' +
-            '<span class="lang-badge">' + (lang.compiled ? "Compiled" : "Interpreted") + '</span>' +
-            '<span class="lang-badge">' + done + '/' + total + ' learned</span>' +
-          '</div>' +
-          '<div class="card-progress"><i style="width:' + pct + '%"></i></div>' +
-        '</div>';
-      a.querySelector(".fav").addEventListener("click", function (e) {
-        e.preventDefault();
-        e.stopPropagation();
-        var on = Study.toggleFav(lang.id);
-        this.textContent = on ? "★" : "☆";
-        this.classList.toggle("on", on);
-        Study.toast(on ? lang.name + " saved to your study desk" : lang.name + " removed");
-        renderDesk();
-        if (params.filter === "saved") render();
-      });
-      grid.appendChild(a);
-    });
-  }
-
-  search.addEventListener("input", function (e) {
-    params.q = e.target.value;
-    render();
-  });
-  document.querySelectorAll("[data-filter]").forEach(function (chip) {
-    chip.addEventListener("click", function () {
-      document.querySelectorAll("[data-filter]").forEach(function (c) { c.classList.remove("active"); });
-      chip.classList.add("active");
-      params.filter = chip.dataset.filter;
-      render();
-    });
-  });
-  document.querySelectorAll("[data-sort]").forEach(function (chip) {
-    chip.addEventListener("click", function () {
-      document.querySelectorAll("[data-sort]").forEach(function (c) { c.classList.remove("active"); });
-      chip.classList.add("active");
-      params.sort = chip.dataset.sort;
-      render();
-    });
-  });
-
-  function hero() {
-    var canvas = document.getElementById("heroCanvas");
-    if (!canvas || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    var ctx = canvas.getContext("2d");
-    var dots = [];
-    function size() {
-      canvas.width = canvas.offsetWidth * devicePixelRatio;
-      canvas.height = canvas.offsetHeight * devicePixelRatio;
-      ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
-    }
-    size();
-    window.addEventListener("resize", size);
-    var colors = ["#5EEAD4", "#7DD3FC", "#A5B4FC", "#F0ABFC", "#FCD34D"];
-    for (var i = 0; i < 28; i++) {
-      dots.push({
-        x: Math.random(), y: Math.random(),
-        r: 1.5 + Math.random() * 2.2,
-        vx: (Math.random() - 0.5) * 0.00035,
-        vy: (Math.random() - 0.5) * 0.00035,
-        c: colors[i % colors.length]
-      });
-    }
-    function frame() {
-      var w = canvas.offsetWidth, h = canvas.offsetHeight;
-      ctx.clearRect(0, 0, w, h);
-      dots.forEach(function (d) {
-        d.x += d.vx; d.y += d.vy;
-        if (d.x < 0 || d.x > 1) d.vx *= -1;
-        if (d.y < 0 || d.y > 1) d.vy *= -1;
-      });
-      for (var a = 0; a < dots.length; a++) {
-        for (var b = a + 1; b < dots.length; b++) {
-          var dx = (dots[a].x - dots[b].x) * w;
-          var dy = (dots[a].y - dots[b].y) * h;
-          var dist = Math.hypot(dx, dy);
-          if (dist < 140) {
-            ctx.strokeStyle = "rgba(125,211,252," + (1 - dist / 140) * 0.35 + ")";
-            ctx.beginPath();
-            ctx.moveTo(dots[a].x * w, dots[a].y * h);
-            ctx.lineTo(dots[b].x * w, dots[b].y * h);
-            ctx.stroke();
-          }
-        }
-      }
-      dots.forEach(function (d) {
-        ctx.fillStyle = d.c;
-        ctx.beginPath();
-        ctx.arc(d.x * w, d.y * h, d.r, 0, Math.PI * 2);
-        ctx.fill();
-      });
-      requestAnimationFrame(frame);
-    }
-    frame();
-  }
-
-  Study.bindSearchHotkey();
-  Study.updateStudyPill();
-  renderDesk();
-  render();
-  hero();
-})();
-</script>
+<script src="js/data.js"></script>
+<script src="js/languages.js"></script>
+<script src="js/visualizations.js"></script>
+<script src="js/app.js"></script>
 </body>
 </html>

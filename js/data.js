@@ -577,3 +577,22 @@ const CONCEPTS = [
   application: "Smart home devices, wearable fitness trackers, and industrial sensors — directly relevant to your interest in IoT.",
 },
 ];
+
+// Time/space complexity badges shown above the visualization
+// for concepts where Big-O is a core part of understanding them.
+const COMPLEXITY = {
+  "loops": { time: "O(n)", space: "O(1)" },
+  "arrays": { time: "O(1) access", space: "O(n)" },
+  "linked-list": { time: "O(n) search", space: "O(n)" },
+  "stacks": { time: "O(1) push/pop", space: "O(n)" },
+  "queues": { time: "O(1) enqueue/dequeue", space: "O(n)" },
+  "trees": { time: "O(log n) avg", space: "O(n)" },
+  "graphs": { time: "O(V+E)", space: "O(V+E)" },
+  "hashing": { time: "O(1) avg", space: "O(n)" },
+  "sorting": { time: "O(n\u00b2) simple \u00b7 O(n log n) efficient", space: "O(1)\u2013O(n)" },
+  "searching": { time: "O(n) linear \u00b7 O(log n) binary", space: "O(1)" },
+  "backtracking": { time: "O(2\u207f) worst case", space: "O(n)" },
+  "dynamic-programming": { time: "O(n) \u2013 O(n\u00b2) typical", space: "O(n)" },
+  "greedy": { time: "O(n log n) typical", space: "O(1)" },
+  "big-o": { time: "\u2014", space: "\u2014" },
+};

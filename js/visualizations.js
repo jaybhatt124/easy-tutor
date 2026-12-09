@@ -28,11 +28,37 @@ function rr(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 function box(ctx, x, y, w, h, opts = {}) {
-  const { fill = PALETTE.panel2, stroke = PALETTE.border, r = 8, lw = 1.5, glow } = opts;
+  const { fill = PALETTE.panel2, stroke = PALETTE.border, r = 8, lw = 1.5, glow, flat = false } = opts;
   rr(ctx, x, y, w, h, r);
   if (glow) { ctx.save(); ctx.shadowColor = glow; ctx.shadowBlur = 14; }
   ctx.fillStyle = fill; ctx.fill();
   if (glow) ctx.restore();
+  if (!flat) {
+    // subtle shading overlay so every box reads as a lit 3D block,
+    // regardless of what color format `fill` was passed in as.
+    ctx.save();
+    rr(ctx, x, y, w, h, r);
+    ctx.clip();
+    const shade = ctx.createLinearGradient(0, y, 0, y + h);
+    shade.addColorStop(0, "rgba(255,255,255,0.07)");
+    shade.addColorStop(0.18, "rgba(255,255,255,0)");
+    shade.addColorStop(1, "rgba(0,0,0,0.22)");
+    ctx.fillStyle = shade;
+    ctx.fillRect(x, y, w, h);
+    ctx.restore();
+  }
+  ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke();
+}
+// A soft radial-lit circle/node — used for dots, coins, and graph/tree nodes.
+function circleRich(ctx, cx, cy, r, opts = {}) {
+  const { fill = PALETTE.panel2, stroke = PALETTE.border, glow = null, lw = 1.5 } = opts;
+  const grad = ctx.createRadialGradient(cx - r * 0.35, cy - r * 0.35, r * 0.1, cx, cy, r);
+  grad.addColorStop(0, "rgba(255,255,255,0.16)");
+  grad.addColorStop(0.25, fill);
+  grad.addColorStop(1, fill);
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7);
+  if (glow) { ctx.save(); ctx.shadowColor = glow; ctx.shadowBlur = 14; ctx.fillStyle = grad; ctx.fill(); ctx.restore(); }
+  else { ctx.fillStyle = grad; ctx.fill(); }
   ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke();
 }
 function txt(ctx, x, y, s, opts = {}) {
@@ -63,6 +89,38 @@ function arrow(ctx, x1, y1, x2, y2, opts = {}) {
 function clear(ctx, w, h) {
   ctx.clearRect(0, 0, w, h);
 }
+// A richer "3D-ish" block: gradient body + lighter bevel strip on top,
+// used for the illustrated DSA visualizations (sorting, stacks, etc.)
+function block3d(ctx, x, y, w, h, opts = {}) {
+  const { top = PALETTE.panel2, bottom = "#0C1526", stroke = PALETTE.border, glow = null, r = 8, bevel = 6 } = opts;
+  if (glow) { ctx.save(); ctx.shadowColor = glow; ctx.shadowBlur = 16; }
+  const grad = ctx.createLinearGradient(0, y, 0, y + h);
+  grad.addColorStop(0, top);
+  grad.addColorStop(1, bottom);
+  rr(ctx, x, y, w, h, r);
+  ctx.fillStyle = grad; ctx.fill();
+  if (glow) ctx.restore();
+  ctx.strokeStyle = stroke; ctx.lineWidth = 1.5; ctx.stroke();
+  // bevel highlight strip
+  ctx.save();
+  rr(ctx, x + 2, y + 2, w - 4, Math.min(bevel, h - 4), { tl: r - 2, tr: r - 2, br: 2, bl: 2 });
+  ctx.fillStyle = "rgba(255,255,255,0.06)";
+  ctx.fill();
+  ctx.restore();
+}
+// A small pill/tag floating above an element — e.g. "\u2605 min", "\u2605 target"
+function tagChip(ctx, cx, y, label, color) {
+  ctx.save();
+  ctx.font = `700 10px 'JetBrains Mono',monospace`;
+  const tw = ctx.measureText(label).width + 20;
+  rr(ctx, cx - tw / 2, y - 11, tw, 22, 11);
+  ctx.fillStyle = color;
+  ctx.save(); ctx.shadowColor = color; ctx.shadowBlur = 10; ctx.fill(); ctx.restore();
+  ctx.fillStyle = "#051018";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(label, cx, y);
+  ctx.restore();
+}
 function pulse(t, speed = 1) { return (Math.sin(t * speed) + 1) / 2; }
 function cyclePos(t, period, n) { return Math.floor((t / period) % n); }
 
@@ -79,9 +137,7 @@ VIZ["timeline"] = (ctx, w, h, t) => {
   events.forEach((e, i) => {
     const x = x0 + (x1 - x0) * (i / (events.length - 1));
     const on = i === active;
-    ctx.beginPath(); ctx.arc(x, y, on ? 8 : 5, 0, 7);
-    ctx.fillStyle = on ? PALETTE.cyan : PALETTE.faint; ctx.fill();
-    if (on) { ctx.save(); ctx.shadowColor = PALETTE.cyan; ctx.shadowBlur = 16; ctx.fill(); ctx.restore(); }
+    circleRich(ctx, x, y, on ? 8 : 5, { fill: on ? PALETTE.cyan : PALETTE.faint, stroke: on ? PALETTE.cyan : PALETTE.border, glow: on ? PALETTE.cyan : null });
     txt(ctx, x, y - 22, e[0], { color: on ? PALETTE.cyan : PALETTE.dim, size: 12, weight: "700" });
     txt(ctx, x, y + 26, e[1], { color: on ? PALETTE.text : PALETTE.faint, size: 9.5, mono: false });
   });
@@ -206,14 +262,16 @@ VIZ["call-stack"] = (ctx, w, h, t, c) => {
   const stage = cyclePos(t, 0.6, frames.length * 2);
   const growing = stage < frames.length;
   const depth = growing ? stage + 1 : frames.length * 2 - stage;
-  const bw = 150, bh = 32, x0 = w / 2 - bw / 2, yBase = h - 40;
+  const bw = 156, bh = 34, x0 = w / 2 - bw / 2, yBase = h - 34;
+  ctx.strokeStyle = PALETTE.border; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(x0 - 16, yBase); ctx.lineTo(x0 + bw + 16, yBase); ctx.stroke();
   for (let i = 0; i < depth; i++) {
     const y = yBase - i * (bh + 6);
     const top = i === depth - 1;
-    box(ctx, x0, y - bh, bw, bh, { fill: top ? PALETTE.panel2 : PALETTE.panel, stroke: top ? PALETTE.cyan : PALETTE.border, glow: top ? PALETTE.cyan : null });
-    txt(ctx, x0 + bw / 2, y - bh / 2, frames[i], { size: 11, color: top ? PALETTE.cyan : PALETTE.dim });
+    block3d(ctx, x0, y - bh, bw, bh, { top: top ? "#123B34" : PALETTE.panel2, bottom: top ? "#0A2620" : "#0C1526", stroke: top ? PALETTE.cyan : PALETTE.border, glow: top ? PALETTE.cyan : null });
+    txt(ctx, x0 + bw / 2, y - bh / 2, frames[i], { size: 11, color: top ? PALETTE.cyan : PALETTE.dim, weight: "600" });
   }
-  txt(ctx, w / 2, 22, growing ? "calling…" : "returning…", { color: PALETTE.faint, size: 10, mono: false });
+  txt(ctx, w / 2, 22, growing ? "calling\u2026" : "returning\u2026", { color: PALETTE.faint, size: 10, mono: false });
 };
 
 VIZ["array-boxes"] = (ctx, w, h, t, c) => {
@@ -232,6 +290,7 @@ VIZ["struct-box"] = (ctx, w, h, t) => {
   const fields = [["name", '"Jay"'], ["age", "20"]];
   const bw = 190, bh = 90, x = w / 2 - bw / 2, y = h / 2 - bh / 2;
   box(ctx, x, y, bw, bh, { stroke: PALETTE.cyan, glow: pulse(t, 1.5) > 0.7 ? PALETTE.cyan : null });
+  tagChip(ctx, w / 2, y - 14, "\u25c6 struct", PALETTE.cyan);
   txt(ctx, w / 2, y + 16, "struct Student", { size: 10, color: PALETTE.cyan, weight: "700" });
   fields.forEach((f, i) => {
     txt(ctx, x + 16, y + 42 + i * 22, f[0], { align: "left", size: 11, color: PALETTE.dim });
@@ -247,6 +306,7 @@ VIZ["pointer-arrow"] = (ctx, w, h, t) => {
   box(ctx, w - 170, h / 2 - 25, 110, 50, { fill: PALETTE.panel2, stroke: PALETTE.cyan, glow: p > 0.5 ? PALETTE.cyan : null });
   txt(ctx, w - 115, h / 2 - 8, "p", { size: 12, color: PALETTE.dim });
   txt(ctx, w - 115, h / 2 + 12, "0x7ffc..", { size: 11, color: PALETTE.cyan });
+  if (p > 0.5) tagChip(ctx, w - 115, h / 2 - 40, "\u2605 address of x", PALETTE.cyan);
   arrow(ctx, w - 118, h / 2 + 30, 112, h / 2 + 30, { color: PALETTE.cyan, dash: [5, 5], dashOffset: t * 25 });
   txt(ctx, w / 2, h / 2 + 48, "p points to the address of x", { size: 9.5, color: PALETTE.faint, mono: false });
 };
@@ -264,10 +324,10 @@ VIZ["function-box"] = (ctx, w, h, t) => {
 };
 
 VIZ["scope-boxes"] = (ctx, w, h, t) => {
-  box(ctx, w / 2 - 150, 20, 300, h - 40, { stroke: PALETTE.blue, fill: "rgba(125,211,252,0.04)" });
+  box(ctx, w / 2 - 150, 20, 300, h - 40, { stroke: PALETTE.blue, fill: "rgba(125,211,252,0.04)", flat: true });
   txt(ctx, w / 2, 40, "global scope (globalX)", { size: 10, color: PALETTE.blue });
   const p = pulse(t, 1.5);
-  box(ctx, w / 2 - 90, 70, 180, h - 110, { stroke: p > 0.5 ? PALETTE.cyan : PALETTE.border, fill: "rgba(94,234,212,0.05)", glow: p > 0.5 ? PALETTE.cyan : null });
+  box(ctx, w / 2 - 90, 70, 180, h - 110, { stroke: p > 0.5 ? PALETTE.cyan : PALETTE.border, fill: "rgba(94,234,212,0.05)", glow: p > 0.5 ? PALETTE.cyan : null, flat: true });
   txt(ctx, w / 2, 92, "demo() { local scope }", { size: 10, color: PALETTE.cyan });
   txt(ctx, w / 2, h / 2 + 20, "localY = 5", { size: 12, color: PALETTE.text });
 };
@@ -340,57 +400,68 @@ VIZ["growth-chart"] = (ctx, w, h, t) => {
 
 VIZ["linked-list"] = (ctx, w, h, t) => {
   const vals = [10, 20, 30, "NULL"];
-  const bw = 80, gap = 34, total = vals.length * bw + (vals.length - 1) * gap, x0 = (w - total) / 2, y = h / 2 - 22;
+  const bw = 84, gap = 36, total = vals.length * bw + (vals.length - 1) * gap, x0 = (w - total) / 2, y = h / 2 - 24, bh = 48;
   const on = cyclePos(t, 0.9, vals.length);
   vals.forEach((v, i) => {
     const x = x0 + i * (bw + gap);
     const active = i === on;
-    box(ctx, x, y, bw, 44, { fill: active ? PALETTE.panel2 : PALETTE.panel, stroke: active ? PALETTE.cyan : PALETTE.border, glow: active ? PALETTE.cyan : null });
-    txt(ctx, x + bw / 2, y + 22, String(v), { size: 12.5, color: active ? PALETTE.cyan : PALETTE.text, weight: "700" });
-    if (i < vals.length - 1) arrow(ctx, x + bw + 2, y + 22, x + bw + gap - 2, y + 22, { color: i < on ? PALETTE.cyan : PALETTE.border });
+    const isNull = v === "NULL";
+    block3d(ctx, x, y, bw, bh, { top: active ? "#123B34" : PALETTE.panel2, bottom: active ? "#0A2620" : "#0C1526", stroke: active ? PALETTE.cyan : (isNull ? PALETTE.rose : PALETTE.border), glow: active ? PALETTE.cyan : null });
+    txt(ctx, x + bw / 2, y + bh / 2 - 6, String(v), { size: 13, color: active ? PALETTE.cyan : (isNull ? PALETTE.rose : PALETTE.text), weight: "700" });
+    txt(ctx, x + bw / 2, y + bh - 10, isNull ? "" : "next \u2192", { size: 8, color: PALETTE.faint });
+    if (i < vals.length - 1) arrow(ctx, x + bw + 2, y + bh / 2, x + bw + gap - 2, y + bh / 2, { color: i < on ? PALETTE.cyan : PALETTE.border, lw: 2.5 });
   });
+  txt(ctx, w / 2, y + bh + 26, "each node points to the next", { size: 9.5, color: PALETTE.faint, mono: false });
 };
 
 VIZ["stack"] = (ctx, w, h, t) => {
-  const n = 4, bw = 130, bh = 36;
+  const n = 4, bw = 140, bh = 38;
   const cyc = cyclePos(t, 0.7, n * 2);
   const count = cyc < n ? cyc + 1 : n * 2 - cyc;
-  const x0 = w / 2 - bw / 2, yBase = h - 36;
+  const x0 = w / 2 - bw / 2, yBase = h - 30;
+  ctx.strokeStyle = PALETTE.border; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(x0 - 16, yBase); ctx.lineTo(x0 + bw + 16, yBase); ctx.stroke();
   for (let i = 0; i < count; i++) {
-    const y = yBase - i * (bh + 5);
+    const y = yBase - i * (bh + 6);
     const top = i === count - 1;
-    box(ctx, x0, y - bh, bw, bh, { fill: top ? PALETTE.panel2 : PALETTE.panel, stroke: top ? PALETTE.cyan : PALETTE.border, glow: top ? PALETTE.cyan : null });
-    txt(ctx, x0 + bw / 2, y - bh / 2, `item ${i}`, { size: 10.5, color: top ? PALETTE.cyan : PALETTE.dim });
+    block3d(ctx, x0, y - bh, bw, bh, { top: top ? "#123B34" : PALETTE.panel2, bottom: top ? "#0A2620" : "#0C1526", stroke: top ? PALETTE.cyan : PALETTE.border, glow: top ? PALETTE.cyan : null });
+    txt(ctx, x0 + bw / 2, y - bh / 2, `item ${i}`, { size: 11, color: top ? PALETTE.cyan : PALETTE.dim, weight: "600" });
   }
-  txt(ctx, w / 2, 22, cyc < n ? "push()" : "pop()", { size: 11, color: PALETTE.cyan });
-  txt(ctx, w / 2, 40, "LIFO — top only", { size: 9, color: PALETTE.faint, mono: false });
+  if (count > 0) tagChip(ctx, x0 + bw / 2, yBase - count * (bh + 6) - 16, "\u2191 top", PALETTE.cyan);
+  txt(ctx, w / 2, 22, cyc < n ? "push()" : "pop()", { size: 11, color: PALETTE.cyan, weight: "700" });
+  txt(ctx, w / 2, 38, "LIFO — last in, first out", { size: 9, color: PALETTE.faint, mono: false });
 };
 
 VIZ["queue"] = (ctx, w, h, t) => {
-  const n = 5, bw = 56, gap = 8, total = n * bw + (n - 1) * gap, x0 = (w - total) / 2, y = h / 2 - 22;
+  const n = 5, bw = 58, gap = 10, total = n * bw + (n - 1) * gap, x0 = (w - total) / 2, y = h / 2 - 24, bh = 48;
   const shift = cyclePos(t, 0.9, n);
   for (let i = 0; i < n; i++) {
     const front = i === 0;
-    box(ctx, x0 + i * (bw + gap), y, bw, 44, { fill: front ? PALETTE.panel2 : PALETTE.panel, stroke: front ? PALETTE.cyan : PALETTE.border, glow: front ? PALETTE.cyan : null });
-    txt(ctx, x0 + i * (bw + gap) + bw / 2, y + 22, `#${(i + shift) % 20}`, { size: 10.5, color: front ? PALETTE.cyan : PALETTE.text });
+    block3d(ctx, x0 + i * (bw + gap), y, bw, bh, { top: front ? "#123B34" : PALETTE.panel2, bottom: front ? "#0A2620" : "#0C1526", stroke: front ? PALETTE.cyan : PALETTE.border, glow: front ? PALETTE.cyan : null });
+    txt(ctx, x0 + i * (bw + gap) + bw / 2, y + bh / 2, `#${(i + shift) % 20}`, { size: 11, color: front ? PALETTE.cyan : PALETTE.text, weight: "600" });
   }
-  txt(ctx, x0, y - 14, "front (dequeue)", { size: 9, color: PALETTE.faint, align: "left" });
-  txt(ctx, x0 + total, y - 14, "rear (enqueue)", { size: 9, color: PALETTE.faint, align: "right" });
+  tagChip(ctx, x0 + bw / 2, y - 22, "\u2190 front", PALETTE.cyan);
+  tagChip(ctx, x0 + total - bw / 2, y - 22, "rear \u2192", PALETTE.pink);
+  txt(ctx, w / 2, y + bh + 26, "FIFO — first in, first out", { size: 9.5, color: PALETTE.faint, mono: false });
 };
 
 VIZ["binary-tree"] = (ctx, w, h, t) => {
-  const nodes = [[w / 2, 30, 8], [w / 2 - 90, 90, 4], [w / 2 + 90, 90, 12], [w / 2 - 135, 150, 2], [w / 2 - 45, 150, 6]];
+  const nodes = [[w / 2, 40, 8, "root"], [w / 2 - 100, 110, 4, "left"], [w / 2 + 100, 110, 12, "right"], [w / 2 - 150, 178, 2, ""], [w / 2 - 50, 178, 6, ""]];
   const edges = [[0, 1], [0, 2], [1, 3], [1, 4]];
   const active = cyclePos(t, 0.7, nodes.length);
-  edges.forEach((e) => arrow(ctx, nodes[e[0]][0], nodes[e[0]][1] + 16, nodes[e[1]][0], nodes[e[1]][1] - 16, { color: PALETTE.border, head: 0 }));
+  edges.forEach((e) => arrow(ctx, nodes[e[0]][0], nodes[e[0]][1] + 18, nodes[e[1]][0], nodes[e[1]][1] - 18, { color: PALETTE.border, head: 0 }));
   nodes.forEach((n, i) => {
     const on = i === active;
-    ctx.beginPath(); ctx.arc(n[0], n[1], 16, 0, 7);
-    ctx.fillStyle = on ? PALETTE.panel2 : PALETTE.panel; ctx.fill();
-    ctx.strokeStyle = on ? PALETTE.cyan : PALETTE.border; ctx.lineWidth = 1.5;
-    if (on) { ctx.save(); ctx.shadowColor = PALETTE.cyan; ctx.shadowBlur = 12; }
-    ctx.stroke(); if (on) ctx.restore();
-    txt(ctx, n[0], n[1], String(n[2]), { size: 11, color: on ? PALETTE.cyan : PALETTE.text, weight: "700" });
+    const r = 18;
+    const grad = ctx.createRadialGradient(n[0] - 5, n[1] - 5, 2, n[0], n[1], r);
+    grad.addColorStop(0, on ? "#1C5049" : PALETTE.panel2);
+    grad.addColorStop(1, on ? "#0A2620" : "#0C1526");
+    ctx.beginPath(); ctx.arc(n[0], n[1], r, 0, 7);
+    ctx.fillStyle = grad;
+    if (on) { ctx.save(); ctx.shadowColor = PALETTE.cyan; ctx.shadowBlur = 14; ctx.fill(); ctx.restore(); } else ctx.fill();
+    ctx.strokeStyle = on ? PALETTE.cyan : PALETTE.border; ctx.lineWidth = 1.5; ctx.stroke();
+    txt(ctx, n[0], n[1], String(n[2]), { size: 12, color: on ? PALETTE.cyan : PALETTE.text, weight: "700" });
+    if (n[3]) txt(ctx, n[0], n[1] - 30, n[3], { size: 8.5, color: PALETTE.faint, mono: false });
   });
 };
 
@@ -414,34 +485,71 @@ VIZ["graph"] = (ctx, w, h, t) => {
 
 VIZ["hash-buckets"] = (ctx, w, h, t) => {
   const buckets = 5, keys = [["jay", 1], ["sam", 3], ["mia", 1], ["kai", 4]];
-  const bw = 60, gap = 14, total = buckets * bw + (buckets - 1) * gap, x0 = (w - total) / 2, y = h / 2;
+  const bw = 62, gap = 14, total = buckets * bw + (buckets - 1) * gap, x0 = (w - total) / 2, y = h / 2, bh = 44;
   const on = cyclePos(t, 1, keys.length);
-  for (let i = 0; i < buckets; i++) box(ctx, x0 + i * (bw + gap), y, bw, 40, { stroke: PALETTE.border });
+  for (let i = 0; i < buckets; i++) {
+    block3d(ctx, x0 + i * (bw + gap), y, bw, bh, { top: PALETTE.panel, bottom: "#0A0F1C", stroke: PALETTE.border });
+    txt(ctx, x0 + i * (bw + gap) + bw / 2, y + bh + 14, `bucket ${i}`, { size: 8, color: PALETTE.faint });
+  }
   keys.forEach((k, i) => {
     const active = i === on;
     const x = x0 + k[1] * (bw + gap) + bw / 2;
-    txt(ctx, x, y - 20 - (active ? 6 : 0), k[0], { size: 10.5, color: active ? PALETTE.cyan : PALETTE.faint });
-    if (active) { ctx.save(); ctx.strokeStyle = PALETTE.cyan; ctx.shadowColor = PALETTE.cyan; ctx.shadowBlur = 10; box(ctx, x0 + k[1] * (bw + gap), y, bw, 40, { stroke: PALETTE.cyan, fill: PALETTE.panel2 }); ctx.restore(); }
-    txt(ctx, x, y + 20, active ? "hash()" : "", { size: 8.5, color: PALETTE.cyan });
+    if (active) {
+      tagChip(ctx, x, y - 30, `"${k[0]}"`, PALETTE.cyan);
+      block3d(ctx, x0 + k[1] * (bw + gap), y, bw, bh, { top: "#123B34", bottom: "#0A2620", stroke: PALETTE.cyan, glow: PALETTE.cyan });
+      txt(ctx, x, y + bh / 2, "hash()", { size: 9.5, color: PALETTE.cyan, weight: "700" });
+    } else {
+      txt(ctx, x, y - 16, k[0], { size: 9.5, color: PALETTE.faint });
+    }
   });
 };
 
 VIZ["sorting-bars"] = (ctx, w, h, t) => {
-  const base = [5, 2, 4, 1, 3];
-  const step = cyclePos(t, 0.55, 6);
+  // Selection-sort style pass: find the min of the unsorted region, then swap it forward.
+  const base = [5, 3, 8, 4, 7, 1, 6];
+  const CYCLE = base.length - 1;
+  const passLenSec = 1.9;
+  const passF = (t / passLenSec) % CYCLE;
+  const pass = Math.floor(passF);
+  const within = passF - pass; // 0..1 progress through this pass
+
   let arr = base.slice();
-  for (let s = 0; s < step; s++) {
-    for (let i = 0; i < arr.length - 1 - s; i++) if (arr[i] > arr[i + 1]) [arr[i], arr[i + 1]] = [arr[i + 1], arr[i]];
+  for (let s = 0; s < pass; s++) {
+    let mi = s;
+    for (let i = s + 1; i < arr.length; i++) if (arr[i] < arr[mi]) mi = i;
+    [arr[s], arr[mi]] = [arr[mi], arr[s]];
   }
-  const bw = 46, gap = 14, total = arr.length * bw + (arr.length - 1) * gap, x0 = (w - total) / 2, base_y = h - 30;
-  const maxV = 5;
+  // find min in current unsorted region for display
+  let mi = pass;
+  for (let i = pass + 1; i < arr.length; i++) if (arr[i] < arr[mi]) mi = i;
+  const scanIdx = pass + Math.floor(within * (arr.length - pass));
+
+  const bw = 44, gap = 10, total = arr.length * bw + (arr.length - 1) * gap, x0 = (w - total) / 2;
+  const groundY = h - 34, maxV = 8, top = 56;
+
+  // ground line
+  ctx.strokeStyle = PALETTE.border; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(x0 - 14, groundY); ctx.lineTo(x0 + total + 14, groundY); ctx.stroke();
+
   arr.forEach((v, i) => {
-    const bh = (v / maxV) * (h - 70);
+    const bh = (v / maxV) * (groundY - top);
     const x = x0 + i * (bw + gap);
-    box(ctx, x, base_y - bh, bw, bh, { fill: PALETTE.panel2, stroke: PALETTE.cyan, glow: PALETTE.cyan });
-    txt(ctx, x + bw / 2, base_y - bh - 12, String(v), { size: 11, color: PALETTE.cyan });
+    const sorted = i < pass;
+    const isMin = i === mi;
+    const isScan = i === scanIdx && !sorted;
+    const topC = sorted ? PALETTE.cyan + "33" : isMin ? "#3A2F14" : isScan ? PALETTE.panel2 : PALETTE.panel2;
+    block3d(ctx, x, groundY - bh, bw, bh, {
+      top: sorted ? "#123B34" : isMin ? "#4A3B18" : PALETTE.panel2,
+      bottom: sorted ? "#0A2620" : isMin ? "#2A2110" : "#0C1526",
+      stroke: sorted ? PALETTE.cyan : isMin ? PALETTE.amber : isScan ? PALETTE.blue : PALETTE.border,
+      glow: isMin ? PALETTE.amber : isScan ? PALETTE.blue : (sorted ? PALETTE.cyan : null),
+    });
+    txt(ctx, x + bw / 2, groundY - bh / 2, String(v), { size: 13, color: sorted ? PALETTE.cyan : isMin ? PALETTE.amber : PALETTE.text, weight: "700" });
+    if (isMin) tagChip(ctx, x + bw / 2, groundY - bh - 20, "\u2605 min", PALETTE.amber);
   });
-  txt(ctx, w / 2, 20, `pass ${Math.min(step, 5)}/4`, { size: 10, color: PALETTE.faint });
+
+  txt(ctx, w / 2, 22, `pass ${pass + 1} of ${arr.length - 1}`, { size: 11, color: PALETTE.dim });
+  txt(ctx, w / 2, 38, "finding the smallest in the unsorted region", { size: 9, color: PALETTE.faint, mono: false });
 };
 
 VIZ["binary-search"] = (ctx, w, h, t) => {
@@ -454,15 +562,24 @@ VIZ["binary-search"] = (ctx, w, h, t) => {
     if (arr[mid] === target) break;
     else if (arr[mid] < target) low = mid + 1; else high = mid - 1;
   }
-  const s = steps[cyclePos(t, 1, steps.length)];
-  const bw = 42, gap = 8, total = arr.length * bw + (arr.length - 1) * gap, x0 = (w - total) / 2, y = h / 2 - 21;
+  const s = steps[cyclePos(t, 1.1, steps.length)];
+  const bw = 44, gap = 8, total = arr.length * bw + (arr.length - 1) * gap, x0 = (w - total) / 2, y = h / 2 - 12, bh = 46;
+  const found = arr[s.mid] === target;
+
   arr.forEach((v, i) => {
     const inRange = i >= s.low && i <= s.high;
     const isMid = i === s.mid;
-    box(ctx, x0 + i * (bw + gap), y, bw, 42, { fill: isMid ? PALETTE.panel2 : (inRange ? PALETTE.panel2 : PALETTE.panel), stroke: isMid ? PALETTE.cyan : (inRange ? PALETTE.blue : PALETTE.border), glow: isMid ? PALETTE.cyan : null });
-    txt(ctx, x0 + i * (bw + gap) + bw / 2, y + 21, String(v), { size: 11, color: isMid ? PALETTE.cyan : (inRange ? PALETTE.text : PALETTE.faint) });
+    const isTarget = v === target;
+    block3d(ctx, x0 + i * (bw + gap), y, bw, bh, {
+      top: isMid ? (found ? "#123B34" : "#2A2F4A") : inRange ? PALETTE.panel2 : PALETTE.panel,
+      bottom: isMid ? (found ? "#0A2620" : "#141A30") : inRange ? "#0C1526" : "#0A0F1C",
+      stroke: isMid ? (found ? PALETTE.cyan : PALETTE.indigo) : inRange ? PALETTE.blue : PALETTE.border,
+      glow: isMid ? (found ? PALETTE.cyan : PALETTE.indigo) : null,
+    });
+    txt(ctx, x0 + i * (bw + gap) + bw / 2, y + bh / 2, String(v), { size: 12.5, color: isMid ? (found ? PALETTE.cyan : PALETTE.indigo) : inRange ? PALETTE.text : PALETTE.faint, weight: "700" });
+    if (isTarget) tagChip(ctx, x0 + i * (bw + gap) + bw / 2, y - 20, found ? "\u2605 found!" : "\u2605 target", found ? PALETTE.cyan : PALETTE.pink);
   });
-  txt(ctx, w / 2, y - 16, `searching for ${target} — mid=${arr[s.mid]}`, { size: 10, color: PALETTE.dim, mono: false });
+  txt(ctx, w / 2, y + bh + 26, `checking middle \u2192 ${arr[s.mid]} ${arr[s.mid] === target ? "==" : arr[s.mid] < target ? "<" : ">"} ${target}`, { size: 10, color: PALETTE.dim, mono: false });
 };
 
 VIZ["dp-table"] = (ctx, w, h, t) => {
@@ -474,6 +591,7 @@ VIZ["dp-table"] = (ctx, w, h, t) => {
     const filled = i <= on;
     box(ctx, x0 + i * (bw + gap), y, bw, 42, { fill: filled ? PALETTE.panel2 : PALETTE.panel, stroke: i === on ? PALETTE.cyan : (filled ? PALETTE.blue : PALETTE.border), glow: i === on ? PALETTE.cyan : null });
     txt(ctx, x0 + i * (bw + gap) + bw / 2, y + 21, filled ? String(v) : "?", { size: 12, color: i === on ? PALETTE.cyan : PALETTE.text });
+    if (i === on) tagChip(ctx, x0 + i * (bw + gap) + bw / 2, y - 18, "\u2605 memoized", PALETTE.cyan);
   });
   txt(ctx, w / 2, y - 16, "memo table — each value computed once", { size: 9.5, color: PALETTE.faint, mono: false });
 };
@@ -484,11 +602,7 @@ VIZ["greedy"] = (ctx, w, h, t) => {
   const r0 = 34;
   coins.forEach((c, i) => {
     const x = w / 2 - 150 + i * 100, y = h / 2, active = i === on, r = r0 * (c / 25) * 0.8 + 12;
-    ctx.beginPath(); ctx.arc(x, y, r, 0, 7);
-    ctx.fillStyle = active ? PALETTE.panel2 : PALETTE.panel; ctx.fill();
-    ctx.strokeStyle = active ? PALETTE.amber : PALETTE.border; ctx.lineWidth = 2;
-    if (active) { ctx.save(); ctx.shadowColor = PALETTE.amber; ctx.shadowBlur = 14; }
-    ctx.stroke(); if (active) ctx.restore();
+    circleRich(ctx, x, y, r, { fill: active ? "#3A2F14" : PALETTE.panel, stroke: active ? PALETTE.amber : PALETTE.border, glow: active ? PALETTE.amber : null });
     txt(ctx, x, y, String(c), { size: 12, color: active ? PALETTE.amber : PALETTE.text, weight: "700" });
   });
   txt(ctx, w / 2, h - 20, "always take the biggest that fits", { size: 9.5, color: PALETTE.faint, mono: false });
@@ -509,7 +623,7 @@ VIZ["threads"] = (ctx, w, h, t) => {
     const y = 50 + r * 55;
     arrow(ctx, 40, y, w - 40, y, { color: PALETTE.border, head: 0 });
     const x = 40 + ((t * 60 + r * 70) % (w - 80));
-    ctx.beginPath(); ctx.arc(x, y, 7, 0, 7); ctx.fillStyle = [PALETTE.cyan, PALETTE.pink, PALETTE.amber][r]; ctx.fill();
+    circleRich(ctx, x, y, 7, { fill: [PALETTE.cyan, PALETTE.pink, PALETTE.amber][r], stroke: PALETTE.border });
     txt(ctx, 20, y, `T${r + 1}`, { size: 9, color: PALETTE.faint, align: "right" });
   }
 };
@@ -551,8 +665,7 @@ VIZ["async-timeline"] = (ctx, w, h, t) => {
   arrow(ctx, reqX, y1, reqX, y2, { color: PALETTE.cyan });
   arrow(ctx, resX, y2, resX, y1, { color: PALETTE.cyan });
   const dotX = x0 + (x1 - x0) * p;
-  ctx.beginPath(); ctx.arc(dotX, dotX < reqX + 6 || dotX > resX - 6 ? y1 : y2, 6, 0, 7);
-  ctx.fillStyle = PALETTE.amber; ctx.fill();
+  circleRich(ctx, dotX, dotX < reqX + 6 || dotX > resX - 6 ? y1 : y2, 6, { fill: PALETTE.amber, stroke: PALETTE.amber, glow: PALETTE.amber });
   txt(ctx, w / 2, h - 12, "main keeps running while network responds", { size: 9, color: PALETTE.faint, mono: false });
 };
 
@@ -575,7 +688,7 @@ VIZ["api-flow"] = (ctx, w, h, t) => {
   box(ctx, w - 130, h / 2 - 26, 100, 52, { stroke: PALETTE.pink }); txt(ctx, w - 80, h / 2, "server", { size: 11, color: PALETTE.pink });
   const going = p < 0.5;
   const x = going ? 132 + (w - 264) * (p * 2) : 132 + (w - 264) * (1 - (p - 0.5) * 2);
-  ctx.beginPath(); ctx.arc(x, h / 2, 6, 0, 7); ctx.fillStyle = PALETTE.cyan; ctx.fill();
+  circleRich(ctx, x, h / 2, 6, { fill: PALETTE.cyan, stroke: PALETTE.cyan, glow: PALETTE.cyan });
   txt(ctx, w / 2, h / 2 - 40, going ? "GET /users" : "200 OK { json }", { size: 10.5, color: PALETTE.cyan });
 };
 
@@ -664,11 +777,7 @@ VIZ["neural-network"] = (ctx, w, h, t) => {
   const activeLayer = cyclePos(t, 0.6, layers.length);
   positions.forEach((layer, li) => layer.forEach((p) => {
     const on = li === activeLayer;
-    ctx.beginPath(); ctx.arc(p[0], p[1], 8, 0, 7);
-    ctx.fillStyle = on ? PALETTE.cyan : PALETTE.panel2;
-    if (on) { ctx.save(); ctx.shadowColor = PALETTE.cyan; ctx.shadowBlur = 10; ctx.fill(); ctx.restore(); }
-    else ctx.fill();
-    ctx.strokeStyle = on ? PALETTE.cyan : PALETTE.border; ctx.stroke();
+    circleRich(ctx, p[0], p[1], 8, { fill: on ? PALETTE.cyan : PALETTE.panel2, stroke: on ? PALETTE.cyan : PALETTE.border, glow: on ? PALETTE.cyan : null });
   }));
 };
 
@@ -695,16 +804,40 @@ VIZ["__fallback"] = (ctx, w, h, t, c) => {
   txt(ctx, w / 2, h / 2, (c && c.title) || "concept", { size: 11, color: PALETTE.text, mono: false });
 };
 
+function drawCanvasBackdrop(ctx, w, h) {
+  // Subtle blueprint dot grid + soft center spotlight
+  const grad = ctx.createRadialGradient(w * 0.5, h * 0.48, 10, w * 0.5, h * 0.48, Math.max(w, h) * 0.65);
+  grad.addColorStop(0, "rgba(94, 234, 212, 0.045)");
+  grad.addColorStop(0.55, "rgba(125, 211, 252, 0.02)");
+  grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+
+  ctx.fillStyle = "rgba(148, 178, 224, 0.11)";
+  const step = 24;
+  for (let x = step; x < w; x += step) {
+    for (let y = step; y < h; y += step) {
+      ctx.fillRect(x, y, 1.2, 1.2);
+    }
+  }
+}
+
 // ============================================================
-// Animation driver
+// Animation driver (with pause/play, speed, restart, hot-swap)
 // ============================================================
 function mountViz(canvas, concept) {
   const ctx = canvas.getContext("2d");
-  let raf = null, start = performance.now();
+  let raf = null;
+  let elapsed = 0;
+  let lastNow = performance.now();
+  let paused = false;
+  let speed = 1;
+  let currentConcept = concept;
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
   function resize() {
     const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
     canvas.width = Math.round(rect.width * dpr);
     canvas.height = Math.round(rect.height * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -712,20 +845,54 @@ function mountViz(canvas, concept) {
   resize();
   window.addEventListener("resize", resize);
 
-  const renderer = VIZ[concept.viz] || VIZ["__fallback"];
+  function drawCurrent() {
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    clear(ctx, rect.width, rect.height);
+    drawCanvasBackdrop(ctx, rect.width, rect.height);
+    const renderer = (currentConcept && VIZ[currentConcept.viz]) || VIZ["__fallback"];
+    try {
+      renderer(ctx, rect.width, rect.height, elapsed, currentConcept);
+    } catch (e) {
+      VIZ["__fallback"](ctx, rect.width, rect.height, elapsed, currentConcept);
+    }
+  }
 
   function frame(now) {
-    const t = (now - start) / 1000;
-    const rect = canvas.getBoundingClientRect();
-    clear(ctx, rect.width, rect.height);
-    try {
-      renderer(ctx, rect.width, rect.height, t, concept);
-    } catch (e) {
-      VIZ["__fallback"](ctx, rect.width, rect.height, t, concept);
-    }
+    const dt = Math.min((now - lastNow) / 1000, 0.1);
+    lastNow = now;
+    if (!paused) elapsed += dt * speed;
+    drawCurrent();
     raf = requestAnimationFrame(frame);
   }
   raf = requestAnimationFrame(frame);
 
-  return () => { cancelAnimationFrame(raf); window.removeEventListener("resize", resize); };
+  return {
+    destroy() {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("resize", resize);
+    },
+    togglePlay() {
+      paused = !paused;
+      lastNow = performance.now();
+      return paused;
+    },
+    setSpeed(s) {
+      speed = s;
+    },
+    restart() {
+      elapsed = 0;
+      lastNow = performance.now();
+      drawCurrent();
+    },
+    setConcept(nextConcept) {
+      currentConcept = nextConcept;
+      elapsed = 0;
+      lastNow = performance.now();
+      drawCurrent();
+    },
+    isPaused() {
+      return paused;
+    },
+  };
 }

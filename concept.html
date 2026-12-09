@@ -3,33 +3,46 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Concept — CODEMAP</title>
+<title>Concept Studio — CODEMAP</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 
-<div class="topbar">
+<div class="ambient-bg" aria-hidden="true">
+  <div class="ambient-orb o1"></div>
+  <div class="ambient-orb o2"></div>
+</div>
+
+<header class="topbar">
   <div class="topbar-inner">
-    <a class="brand" href="index.html"><span class="dot"></span>CODE<span class="accent">MAP</span></a>
-    <nav class="nav-links">
-      <a href="index.html" class="nav-link">Languages</a>
-      <a href="roadmap.html" class="nav-link active">Concepts</a>
-      <a href="index.html#study" class="nav-link">My study</a>
-    </nav>
+    <a class="brand" href="index.html">
+      <span class="dot"></span>CODE<span class="accent">MAP</span>
+      <span class="sub-badge">LESSON</span>
+    </a>
     <div class="searchbox">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-      <input id="search" type="text" placeholder="Search all concepts…" onfocus="window.location.href='roadmap.html'" readonly>
+      <input id="search" type="text" placeholder="Jump to any concept or language…" readonly>
+      <span class="kbd-hint">Ctrl K</span>
     </div>
-    <div class="progress-pill" id="progressPill"></div>
+    <div class="topbar-right">
+      <button class="icon-btn" id="openCmdBtn" type="button" title="Quick jump to any language or concept">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        <span>Quick Jump</span>
+      </button>
+      <div class="progress-pill" id="progressPill"></div>
+    </div>
   </div>
-</div>
+</header>
 
 <main id="conceptRoot"></main>
 
-<footer>CODEMAP — built for visual learners · progress saved locally in your browser</footer>
+<footer>
+  <b>CODEMAP</b> — interactive visual CS studio for students · progress &amp; study notes saved locally in your browser · press <span class="mono">Ctrl+K</span> anytime to jump
+</footer>
 
-<script src="js/student.js"></script>
 <script src="js/data.js"></script>
+<script src="js/languages.js"></script>
 <script src="js/visualizations.js"></script>
 <script src="js/app.js"></script>
 </body>
